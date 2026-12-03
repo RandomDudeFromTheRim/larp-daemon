@@ -49,6 +49,23 @@ namespace Tgstation.Server.Host.Controllers
 		static Version NormalizeByondVersion(Version version) => version.Build == 0 ? new Version(version.Major, version.Minor) : version;
 
 		/// <summary>
+		/// Finds the right for installing or selecting an engine.
+		/// </summary>
+		/// <param name="engine">The selected engine.</param>
+		/// <param name="custom">Whether the operation uses the custom build right.</param>
+		/// <returns>The required right.</returns>
+		static EngineRights RequiredEngineRight(EngineType engine, bool custom)
+			=> (Engine: engine, Custom: custom) switch
+			{
+				(EngineType.Byond, false) => EngineRights.InstallOfficialOrChangeActiveByondVersion,
+				(EngineType.Byond, true) => EngineRights.InstallCustomByondVersion,
+				(EngineType.OpenDream, false) => EngineRights.InstallOfficialOrChangeActiveOpenDreamVersion,
+				(EngineType.OpenDream, true) => EngineRights.InstallCustomOpenDreamVersion,
+				(EngineType.RustDream, _) => EngineRights.InstallCustomOrChangeActiveRustDreamVersion,
+				_ => throw new ArgumentOutOfRangeException(nameof(engine), engine, "Unsupported engine"),
+			};
+
+		/// <summary>
 		/// Initializes a new instance of the <see cref="EngineController"/> class.
 		/// </summary>
 		/// <param name="databaseContext">The <see cref="IDatabaseContext"/> for the <see cref="InstanceRequiredController"/>.</param>
@@ -139,7 +156,8 @@ namespace Tgstation.Server.Host.Controllers
 			EngineRights.InstallOfficialOrChangeActiveByondVersion
 			| EngineRights.InstallCustomByondVersion
 			| EngineRights.InstallOfficialOrChangeActiveOpenDreamVersion
-			| EngineRights.InstallCustomOpenDreamVersion)]
+			| EngineRights.InstallCustomOpenDreamVersion
+			| EngineRights.InstallCustomOrChangeActiveRustDreamVersion)]
 		[ProducesResponseType(typeof(EngineInstallResponse), 200)]
 		[ProducesResponseType(typeof(EngineInstallResponse), 202)]
 #pragma warning disable CA1502 // TODO: Decomplexify
@@ -156,15 +174,8 @@ namespace Tgstation.Server.Host.Controllers
 			var uploadingZip = model.UploadCustomZip == true;
 
 			var engineRights = InstancePermissionSet.EngineRights!.Value;
-			var isByondEngine = model.EngineVersion!.Engine!.Value == EngineType.Byond;
-			var officialPerm = isByondEngine
-				? EngineRights.InstallOfficialOrChangeActiveByondVersion
-				: EngineRights.InstallOfficialOrChangeActiveOpenDreamVersion;
-			var customPerm = isByondEngine
-				? EngineRights.InstallCustomByondVersion
-				: EngineRights.InstallCustomOpenDreamVersion;
-			if ((!engineRights.HasFlag(officialPerm) && !uploadingZip)
-				|| (!engineRights.HasFlag(customPerm) && uploadingZip))
+			var requiredRight = RequiredEngineRight(model.EngineVersion!.Engine!.Value, uploadingZip);
+			if (!engineRights.HasFlag(requiredRight))
 				return Forbid();
 
 			// remove cruff fields
@@ -313,16 +324,10 @@ namespace Tgstation.Server.Host.Controllers
 			if (notInstalledResponse != null)
 				return notInstalledResponse;
 
-			var isByondVersion = engineVersion.Engine!.Value == EngineType.Byond;
-
 			// run the install through the job manager
-			var cancelRight = isByondVersion
-				? engineVersion.CustomIteration.HasValue
-					? EngineRights.InstallCustomByondVersion
-					: EngineRights.InstallOfficialOrChangeActiveByondVersion
-				: engineVersion.CustomIteration.HasValue
-					? EngineRights.InstallOfficialOrChangeActiveOpenDreamVersion
-					: EngineRights.InstallCustomOpenDreamVersion;
+			var cancelRight = RequiredEngineRight(
+				engineVersion.Engine!.Value,
+				engineVersion.CustomIteration.HasValue != (engineVersion.Engine.Value == EngineType.OpenDream));
 
 			var job = Models.Job.Create(JobCode.EngineDelete, AuthenticationContext.User, Instance, cancelRight);
 			job.Description += $" {engineVersion}";
@@ -345,6 +350,17 @@ namespace Tgstation.Server.Host.Controllers
 		BadRequestObjectResult? ValidateEngineVersion(EngineVersion? version)
 		{
 			if (version == null || !version.Engine.HasValue)
+				return BadRequest(new ErrorMessageResponse(ErrorCode.ModelValidationFailure));
+
+			if (version.Engine.Value == EngineType.RustDream)
+				return version.Version == null
+					&& version.SourceSHA?.Length == Limits.MaximumCommitShaLength
+					&& version.SourceSHA.All(Uri.IsHexDigit)
+					&& version.CustomIteration is not <= 0
+					? null
+					: BadRequest(new ErrorMessageResponse(ErrorCode.ModelValidationFailure));
+
+			if (version.Engine.Value is not (EngineType.Byond or EngineType.OpenDream))
 				return BadRequest(new ErrorMessageResponse(ErrorCode.ModelValidationFailure));
 
 			var isByond = version.Engine.Value == EngineType.Byond;

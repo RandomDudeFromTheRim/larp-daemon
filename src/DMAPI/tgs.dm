@@ -154,6 +154,8 @@
 #define TGS_ENGINE_TYPE_BYOND 0
 /// The OpenDream engine.
 #define TGS_ENGINE_TYPE_OPENDREAM 1
+/// The RustDream engine.
+#define TGS_ENGINE_TYPE_RUSTDREAM 2
 
 //REQUIRED HOOKS
 

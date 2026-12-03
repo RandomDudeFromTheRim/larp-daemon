@@ -14,5 +14,10 @@
 		/// The OpenDream BYOND reimplementation.
 		/// </summary>
 		OpenDream,
+
+		/// <summary>
+		/// The RustDream BYOND runtime.
+		/// </summary>
+		RustDream,
 	}
 }
