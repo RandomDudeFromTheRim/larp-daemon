@@ -52,5 +52,10 @@ namespace Tgstation.Server.Api.Rights
 		/// User may activate custom <see cref="Models.EngineType.OpenDream"/> builds via zip upload or custom git committish.
 		/// </summary>
 		InstallCustomOpenDreamVersion = 1 << 7,
+
+		/// <summary>
+		/// User may upload and activate private <see cref="Models.EngineType.RustDream"/> builds.
+		/// </summary>
+		InstallCustomOrChangeActiveRustDreamVersion = 1 << 8,
 	}
 }

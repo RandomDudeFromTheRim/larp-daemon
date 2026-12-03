@@ -77,7 +77,7 @@ namespace Tgstation.Server.Host.Components.Chat.Providers
 		protected static string GetEngineCompilerPrefix(Api.Models.EngineType engineType)
 			=> engineType switch
 			{
-				Api.Models.EngineType.Byond => "DM",
+				Api.Models.EngineType.Byond or Api.Models.EngineType.RustDream => "DM",
 				Api.Models.EngineType.OpenDream => "OD",
 				_ => throw new InvalidOperationException($"Unsupported engine type: {engineType}"),
 			};

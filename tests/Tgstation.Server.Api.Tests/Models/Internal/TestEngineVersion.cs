@@ -42,5 +42,20 @@ namespace Tgstation.Server.Api.Models.Internal.Tests
 			Assert.IsNull(version);
 			Assert.ThrowsExactly<InvalidOperationException>(() => EngineVersion.Parse("x"));
 		}
+
+		[TestMethod]
+		public void TestRustDreamVersion()
+		{
+			const string Sha = "6894ba0702c1764d333eb52aa0cc211d62e2cb1c";
+			var version = EngineVersion.Parse($"RustDream-{Sha}-3");
+			Assert.AreEqual(EngineType.RustDream, version.Engine);
+			Assert.IsNull(version.Version);
+			Assert.AreEqual(3, version.CustomIteration);
+			Assert.AreEqual($"RustDream-{Sha.ToUpperInvariant()}-3", version.ToString());
+			Assert.AreEqual(version.GetHashCode(), EngineVersion.Parse(version.ToString()).GetHashCode());
+			Assert.IsFalse(EngineVersion.TryParse($"RustDream-{new string('z', 40)}", out _));
+			Assert.IsFalse(EngineVersion.TryParse($"RustDream-{Sha}-0", out _));
+			Assert.IsFalse(EngineVersion.TryParse($"100-{Sha}", out _));
+		}
 	}
 }

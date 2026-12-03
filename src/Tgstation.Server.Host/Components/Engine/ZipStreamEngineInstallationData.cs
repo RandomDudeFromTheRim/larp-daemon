@@ -1,9 +1,12 @@
 ﻿using System;
 using System.IO;
+using System.IO.Compression;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
 using Tgstation.Server.Host.IO;
+using Tgstation.Server.Host.Jobs;
 
 namespace Tgstation.Server.Host.Components.Engine
 {
@@ -38,6 +41,23 @@ namespace Tgstation.Server.Host.Components.Engine
 
 		/// <inheritdoc />
 		public ValueTask ExtractToPath(string path, CancellationToken cancellationToken)
-			=> ioManager.ZipToDirectory(path, zipStream, cancellationToken);
+		{
+			using (var archive = new ZipArchive(zipStream, ZipArchiveMode.Read, leaveOpen: true))
+			{
+				foreach (var entry in archive.Entries)
+				{
+					cancellationToken.ThrowIfCancellationRequested();
+					var name = entry.FullName.Replace('\\', '/');
+					if (name.Length == 0
+						|| name[0] == '/'
+						|| name.Contains(':', StringComparison.Ordinal)
+						|| name.Split('/').Any(part => part.TrimEnd(' ') == ".." || (part != "." && part.EndsWith('.')) || part.EndsWith(' ')))
+						throw new JobException("Engine archive contains an unsafe entry path.");
+				}
+			}
+
+			zipStream.Position = 0;
+			return ioManager.ZipToDirectory(path, zipStream, cancellationToken);
+		}
 	}
 }

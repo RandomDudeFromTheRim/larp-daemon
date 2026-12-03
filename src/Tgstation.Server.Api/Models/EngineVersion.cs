@@ -1,6 +1,5 @@
 ﻿using System;
 using System.ComponentModel.DataAnnotations;
-using System.Diagnostics;
 using System.Linq;
 
 using Tgstation.Server.Common.Extensions;
@@ -31,7 +30,7 @@ namespace Tgstation.Server.Api.Models
 		public Version? Version { get; set; }
 
 		/// <summary>
-		/// The git commit SHA of the engine. Currently only valid when <see cref="Engine"/> is <see cref="EngineType.OpenDream"/>.
+		/// The git commit SHA of the engine. Used for <see cref="EngineType.OpenDream"/> and <see cref="EngineType.RustDream"/>.
 		/// </summary>
 		/// <example>caa1e1f400c8b6a535e03cff28cf57f919e9378c</example>
 		[ResponseOptions]
@@ -58,14 +57,14 @@ namespace Tgstation.Server.Api.Models
 			var splits = input.Split(DashChar, StringSplitOptions.RemoveEmptyEntries);
 			engineVersion = null;
 
-			if (splits.Length > 3)
+			if (splits.Length == 0 || splits.Length > 3)
 				return false;
 
 			EngineType engine;
 			var hasPrefix = splits.Length > 1;
 			if (hasPrefix)
 			{
-				if (!Enum.TryParse(splits[0], out engine))
+				if (!Enum.TryParse(splits[0], out engine) || !Enum.IsDefined(typeof(EngineType), engine))
 					return false;
 			}
 			else
@@ -89,18 +88,18 @@ namespace Tgstation.Server.Api.Models
 			}
 			else
 			{
-				Debug.Assert(engine == EngineType.OpenDream, "This does not support whatever ungodly new engine you've added");
-
-				var shaIndex = hasPrefix ? 1 : 0;
+				const int shaIndex = 1;
 				sha = splits[shaIndex];
-				if (sha.Length != Limits.MaximumCommitShaLength)
+				if (sha.Length != Limits.MaximumCommitShaLength
+					|| (engine == EngineType.RustDream && (!sha.All(Uri.IsHexDigit) || input.Count(character => character == '-') != splits.Length - 1)))
 					return false;
 
 				version = null;
 
 				if (splits.Length - 1 > shaIndex)
 				{
-					if (!Int32.TryParse(splits.Last(), out var customRevResult))
+					if (!Int32.TryParse(splits.Last(), out var customRevResult)
+						|| (engine == EngineType.RustDream && customRevResult < 1))
 						return false;
 
 					customRev = customRevResult;
@@ -188,7 +187,7 @@ namespace Tgstation.Server.Api.Models
 				? (CustomIteration.HasValue
 					? new Version(Version!.Major, Version.Minor, CustomIteration.Value)
 					: Version!).ToString()
-				: SourceSHA;
+				: (Engine == EngineType.RustDream ? SourceSHA?.ToUpperInvariant() : SourceSHA);
 			var displayedCustomIteration = !isByond && CustomIteration.HasValue
 				? $"-{CustomIteration}"
 				: String.Empty;
@@ -196,6 +195,6 @@ namespace Tgstation.Server.Api.Models
 		}
 
 		/// <inheritdoc />
-		public override int GetHashCode() => ToString().GetHashCode();
+		public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(ToString());
 	}
 }

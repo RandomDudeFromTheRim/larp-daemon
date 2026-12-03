@@ -432,11 +432,13 @@ namespace Tgstation.Server.Host.Core
 							openDreamRepositoryDirectory),
 						new NoopEventConsumer()));
 
+			services.AddSingleton<RustDreamInstaller>();
 			services.AddSingleton(
 				serviceProvider => new Dictionary<EngineType, IEngineInstaller>
 				{
 					{ EngineType.Byond, serviceProvider.GetRequiredService<ByondInstallerBase>() },
 					{ EngineType.OpenDream, serviceProvider.GetRequiredService<OpenDreamInstaller>() },
+					{ EngineType.RustDream, serviceProvider.GetRequiredService<RustDreamInstaller>() },
 				}
 				.ToFrozenDictionary());
 			services.AddSingleton<IEngineInstaller, DelegatingEngineInstaller>();

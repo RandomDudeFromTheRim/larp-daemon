@@ -15,7 +15,7 @@ namespace Tgstation.Server.Host.Components.Deployment
 			CompileJob.DmeName,
 			EngineVersion.Engine switch
 			{
-				EngineType.Byond => ".dmb",
+				EngineType.Byond or EngineType.RustDream => ".dmb",
 				EngineType.OpenDream => ".json",
 				_ => throw new InvalidOperationException($"Invalid EngineType: {EngineVersion.Engine}"),
 			});

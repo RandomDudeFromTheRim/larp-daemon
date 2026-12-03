@@ -1398,6 +1398,7 @@ namespace Tgstation.Server.Host.Components.Chat.Providers
 					"OpenDream Version",
 					$"[{engineVersion.SourceSHA![..7]}]({generalConfigurationOptions.CurrentValue.OpenDreamGitUrl}/commit/{engineVersion.SourceSHA})",
 					true),
+				EngineType.RustDream => new EmbedField("RustDream Version", engineVersion.ToString(), true),
 				_ => throw new InvalidOperationException($"Invaild EngineType: {engineVersion.Engine.Value}"),
 			};
 

@@ -78,6 +78,7 @@ namespace Tgstation.Server.Host.Components.Chat.Commands
 				text = engineVersion.Engine!.Value switch
 				{
 					EngineType.OpenDream => $"OpenDream: {engineVersion.SourceSHA}",
+					EngineType.RustDream => $"RustDream: {engineVersion.SourceSHA}",
 					EngineType.Byond => $"BYOND {engineVersion.Version!.Major}.{engineVersion.Version.Minor}",
 					_ => throw new InvalidOperationException($"Invalid EngineType: {engineVersion.Engine.Value}"),
 				};

@@ -113,6 +113,8 @@
 /world/TgsEngine()
 #ifdef OPENDREAM
 	return TGS_ENGINE_TYPE_OPENDREAM
+#elif defined(RUSTDREAM)
+	return TGS_ENGINE_TYPE_RUSTDREAM
 #else
 	return TGS_ENGINE_TYPE_BYOND
 #endif
